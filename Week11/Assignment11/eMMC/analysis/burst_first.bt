@@ -1,0 +1,21 @@
+tracepoint:syscalls:sys_enter_pread64
+/comm == "uiburst" && args.count == 4096/
+{
+    if (@reads[tid] % 200 == 0) {
+        @start[tid] = nsecs;
+    }
+    @reads[tid]++;
+}
+
+tracepoint:syscalls:sys_exit_pread64
+/comm == "uiburst" && @start[tid]/
+{
+    printf("first_read %llu %llu %lld\n", @start[tid], (nsecs - @start[tid]) / 1000, args.ret);
+    delete(@start[tid]);
+}
+
+END
+{
+    clear(@reads);
+    clear(@start);
+}
